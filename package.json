@@ -1,0 +1,52 @@
+{
+  "name": "roomwise",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:local": "powershell -ExecutionPolicy Bypass -File scripts/local-db.ps1",
+    "push:keys": "tsx scripts/push-keys.ts",
+    "push:scheduler": "node scripts/scheduler.mjs",
+    "format": "prettier --write src scripts tests public/*.js public/*.html *.json *.ts *.mjs *.yaml README.md docs",
+    "db:setup": "tsx scripts/setup-database.ts",
+    "vercel:env": "node scripts/export-vercel-env.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@fontsource/crimson-text": "5.3.0",
+    "@next/env": "16.4.6",
+    "@vercel/functions": "3.10.0",
+    "lucide-react": "0.511.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "20.19.43",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "prettier": "^3.9.9",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "type": "module",
+  "overrides": {
+    "brace-expansion@\u003e=5": "5.0.13"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

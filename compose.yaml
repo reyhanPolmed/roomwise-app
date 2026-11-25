@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: roomwise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: roomwise
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - roomwise-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roomwise"]
+      interval: 5s
+      retries: 5
+volumes:
+  roomwise-db:

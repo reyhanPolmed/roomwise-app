@@ -1,0 +1,10 @@
+node_modules
+.next
+.scratch
+package-lock.json
+ROOMWISE-MVP-v1.1.md
+design_system.md
+AGENTS.md
+test-results
+playwright-report
+
