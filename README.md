@@ -20,6 +20,12 @@ Build produksi: `npm run build`, lalu `npm start`. Produksi memerlukan HTTPS dan
 
 ## Perilaku utama
 
+- Mahasiswa dapat membuka `/` atau `/rooms` tanpa akun untuk melihat dan memfilter status ruangan. Tidak ada registrasi/login mahasiswa.
+- Hanya komting yang login dapat mengonfirmasi, meminjam, melepas ruangan, atau berlangganan pengingat. Pembatasan juga diperiksa di server.
+- Akun komting TRJT23A dan TRJT23C memakai sesi pagi 07.00–12.00 WIB. Alokasi ruangan asal belum ditetapkan; peminjaman ruangan tersedia tetap dapat dilakukan pada sesi tersebut.
+
+Provisioning akun tambahan melalui `npm run accounts:provision` menerima array JSON dari stdin dengan email, password, className, program dan shift. Password di-hash; jangan menyimpan input kredensial dalam source code atau Git.
+
 Untuk mencoba sesi di luar jam operasional, set `ROOMWISE_DEV_NOW=2026-11-25T07:05:00+07:00` dalam `.env.local`, lalu jalankan `npm run dev`. Waktu aplikasi akan ditahan pada 07.05 WIB dan banner mode uji muncul. Snapshot dan transaksi menggunakan waktu simulasi yang sama. Pengaturan ini diabaikan pada produksi dan tes otomatis; login, masa berlaku sesi, serta scheduler push tetap memakai waktu nyata. Hapus variabel tersebut untuk kembali ke waktu normal. Gunakan tanggal hari aktif dan akun sesi pagi (`a-1a@example.test`); untuk sesi siang, ubah jam menjadi 13:05 dan gunakan akun `1b`.
 
 - Waktu server **Asia/Jakarta**, bukan jam perangkat. Hari aktif default Senin–Jumat; `ACTIVE_DAYS` memakai nomor 0 (Minggu) sampai 6 (Sabtu).

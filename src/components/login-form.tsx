@@ -1,5 +1,6 @@
 ﻿"use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Brand } from "./brand";
 import {
@@ -36,7 +37,6 @@ export function LoginForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       router.replace("/");
-      router.refresh();
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Tidak dapat masuk. Coba kembali.",
@@ -94,6 +94,9 @@ export function LoginForm() {
           <span className="eyebrow">SELAMAT DATANG, KOMTING</span>
           <h2>Masuk ke ROOMWISE</h2>
           <p>Kelola ruangan kelas Anda, mulai dari sini.</p>
+          <Link href="/rooms" className="text-link">
+            Mahasiswa? Lihat ruangan tanpa login
+          </Link>
           <form onSubmit={submit}>
             <label htmlFor="email">Email komting</label>
             <input

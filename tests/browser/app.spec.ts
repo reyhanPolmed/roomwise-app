@@ -9,11 +9,19 @@ async function login(page: Page) {
   await page
     .getByLabel("Kata sandi", { exact: true })
     .fill(process.env.SEED_PASSWORD!);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/auth/login") &&
+        response.request().method() === "POST",
+    ),
+    page.getByRole("button", { name: "Masuk", exact: true }).click(),
+  ]);
+  expect(loginResponse.status()).toBe(200);
+  await expect(page).toHaveURL(/\/$/, { timeout: 20000 });
   await expect(
     page.getByRole("heading", { name: /Halo, Komting/ }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 20000 });
 }
 async function assertNoOverflow(page: Page) {
   expect(
@@ -27,7 +35,8 @@ test("real login, authenticated data, filters, role boundary, offline and logout
   context,
 }) => {
   await page.goto("/rooms");
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/rooms/);
+  await page.goto("/");
   await login(page);
   const snapshot = await page.request.get("/api/snapshot");
   expect(snapshot.ok()).toBeTruthy();
@@ -65,8 +74,127 @@ test("real login, authenticated data, filters, role boundary, offline and logout
   ).toBeVisible();
   await page.getByRole("button", { name: "Keluar dari akun" }).click();
   await expect(page).toHaveURL(/\/login/);
-  expect((await page.request.get("/api/snapshot")).status()).toBe(401);
+  const publicSnapshot = await page.request.get("/api/snapshot");
+  expect(publicSnapshot.status()).toBe(200);
+  expect((await publicSnapshot.json()).viewer).toBeNull();
 });
+
+test("students browse without login and cannot mutate through UI or HTTP", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByText("Anda dapat melihat status ruangan.", { exact: false }),
+  ).toBeVisible();
+  const response = await page.request.get("/api/snapshot");
+  const data = await response.json();
+  expect(response.status()).toBe(200);
+  expect(data.viewer).toBeNull();
+  expect(data.canAct).toBe(false);
+  expect(data.rooms).toHaveLength(19);
+  await page.goto("/rooms");
+  await page.getByRole("button", { name: "Lihat ruangan 103" }).click();
+  await expect(page.locator("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Pinjam ruangan", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Selesai menggunakan ruangan" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Aktifkan notifikasi" }),
+  ).toHaveCount(0);
+  for (const action of [
+    { type: "borrow", roomId: "103", class_id: "A-1A" },
+    { type: "confirm", decision: "YES" },
+    { type: "release" },
+  ]) {
+    const mutation = await page.request.post("/api/rooms/action", {
+      headers: { Origin: new URL(page.url()).origin },
+      data: action,
+    });
+    expect(mutation.status()).toBe(401);
+  }
+  await page.keyboard.press("Escape");
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await assertNoOverflow(page);
+    await page.screenshot({
+      path: ".scratch/screenshots/student-" + width + ".png",
+      fullPage: true,
+    });
+  }
+});
+test("viewer changes from komting to anonymous with an open dialog without a crash", async ({
+  page,
+}) => {
+  const snapshot = await (await page.request.get("/api/snapshot")).json();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  snapshot.viewer = {
+    id: "test-viewer",
+    name: "Test Komting",
+    email: "test@example.test",
+    classId: "TRJT23A",
+    className: "TRJT23A",
+    program: "Teknik Telekomunikasi",
+    shift: "MORNING",
+  };
+  snapshot.canAct = true;
+  await page.route("**/api/snapshot", (route) =>
+    route.fulfill({ json: snapshot }),
+  );
+  await page.goto("/rooms");
+  await expect(page.getByText("Kelas TRJT23A", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Lihat ruangan 103" }).click();
+  await expect(page.locator("dialog")).toBeVisible();
+  snapshot.viewer = null;
+  snapshot.canAct = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(
+    page
+      .locator("dialog")
+      .getByRole("button", { name: "Pinjam ruangan", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator("dialog").getByText("Kelas peminjam", { exact: true }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("link", { name: "Masuk sebagai komting", exact: true }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("service worker does not serve a stale development bundle from cache", async ({
+  page,
+}) => {
+  await page.goto("/rooms");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const result = await page.evaluate(async () => {
+    const url = new URL(
+      "/_next/static/roomwise-stale-regression.js",
+      location.origin,
+    ).href;
+    const cache = await caches.open("roomwise-shell-v2");
+    await cache.put(
+      url,
+      new Response("STALE_DEVELOPMENT_CODE", {
+        headers: { "Content-Type": "text/javascript" },
+      }),
+    );
+    try {
+      const response = await fetch(url);
+      return { status: response.status, body: await response.text() };
+    } finally {
+      await cache.delete(url);
+    }
+  });
+  expect(result.status).toBe(404);
+  expect(result.body).not.toBe("STALE_DEVELOPMENT_CODE");
+});
+
 test("responsive screens, 200% text scaling and safe static caching", async ({
   page,
 }) => {

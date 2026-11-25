@@ -2,6 +2,8 @@
 
 ## Batas aplikasi
 
+Pembaruan akses: `/`, `/rooms`, dan GET `/api/snapshot` tersedia untuk mahasiswa tanpa login. Snapshot publik mengembalikan viewer/activeRoom/allocation/pushKey null, canAct=false, serta menyembunyikan pengenal internal kelas/alokasi. Label penggunaan kelas dan status ruangan tetap dapat dilihat. POST tindakan ruangan dan subscription push tetap memanggil autentikasi komting; menambah parameter class_id atau mengubah UI tidak memberi akses tulis. Mode tampilan mengikuti snapshot terbaru agar perubahan sesi/login tidak menggunakan tampilan guest yang tersimpan.
+
 Next.js App Router menampung halaman server, komponen interaktif, dan route handlers. PostgreSQL merupakan sumber kebenaran. Tidak ada microservice, queue, WebSocket, atau penyimpanan status ruangan di browser.
 
 Halaman server memverifikasi sesi sebelum menampilkan area komting. Route handlers mengulangi autentikasi dan menurunkan kelas dari pengguna pada sesi. Mutasi memeriksa ulang pengguna aktif/role/kelas di dalam transaksi. Cookie opaque bersifat HttpOnly, SameSite=Lax, secure dan berprefiks __Host pada produksi; database hanya menyimpan hash token. Password menggunakan scrypt dengan salt acak. Login membatasi percobaan per email pada jendela 15 menit. Origin mutasi harus cocok dengan APP_ORIGIN dan menggunakan JSON.

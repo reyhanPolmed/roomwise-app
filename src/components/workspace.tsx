@@ -70,16 +70,21 @@ function RoomDrawing({ floor }: { floor: number }) {
 }
 
 export function Workspace({
-  viewer,
+  viewer: initialViewer,
   page,
 }: {
-  viewer: Viewer;
+  viewer: Viewer | null;
   page: "home" | "rooms";
 }) {
   const router = useRouter();
   const [data, setData] = useState<Snapshot | null>(null),
     [loading, setLoading] = useState(true),
     [fetching, setFetching] = useState(false);
+  // Refresh the access mode when a session changes, including a cached public route after login.
+  const viewer = data ? data.viewer : initialViewer;
+  const className = viewer?.className ?? "";
+  const classInitial = className.charAt(0);
+  const program = viewer?.program ?? "";
   const [online, setOnline] = useState(true),
     [stale, setStale] = useState(true),
     [error, setError] = useState(""),
@@ -213,7 +218,8 @@ export function Workspace({
     setModal(null);
     trigger.current?.focus();
   }
-  const canAct = !!data?.canAct && online && !stale && !busy && !fetching;
+  const canAct =
+    !!viewer && !!data?.canAct && online && !stale && !busy && !fetching;
   async function act(action: unknown) {
     if (!canAct) {
       setModalError("Perbarui status sebelum melanjutkan.");
@@ -349,21 +355,27 @@ export function Workspace({
               <span>3 lantai · Lintas program studi</span>
             </div>
           </div>
-          <div className="sidebar-account">
-            <span className="avatar">{viewer.className.charAt(0)}</span>
-            <div>
-              <strong>Kelas {viewer.className}</strong>
-              <span>Komting · {viewer.program}</span>
+          {viewer ? (
+            <div className="sidebar-account">
+              <span className="avatar">{classInitial}</span>
+              <div>
+                <strong>Kelas {className}</strong>
+                <span>Komting · {program}</span>
+              </div>
+              <button
+                className="icon-button"
+                aria-label="Keluar dari akun"
+                onClick={signout}
+                disabled={busy}
+              >
+                <LogOut size={18} />
+              </button>
             </div>
-            <button
-              className="icon-button"
-              aria-label="Keluar dari akun"
-              onClick={signout}
-              disabled={busy}
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
+          ) : (
+            <Link className="button primary full-width" href="/login">
+              Masuk sebagai komting
+            </Link>
+          )}
         </div>
       </aside>
       <div className="main-shell">
@@ -380,9 +392,11 @@ export function Workspace({
               <Clock3 size={15} />
               {session?.label ?? "Memuat sesi…"}
             </span>
-            <span className="topbar-avatar" title={"Kelas " + viewer.className}>
-              {viewer.className.charAt(0)}
-            </span>
+            {viewer && (
+              <span className="topbar-avatar" title={"Kelas " + className}>
+                {classInitial}
+              </span>
+            )}
           </div>
         </header>
         <main id="main" className="workspace">
@@ -390,18 +404,20 @@ export function Workspace({
             <div>
               <p className="eyebrow">{date}</p>
               <h1>
-                {page === "home" ? (
+                {page === "home" && viewer ? (
                   <>
-                    Halo, Komting <em>{viewer.className}.</em>
+                    Halo, Komting <em>{className}.</em>
                   </>
                 ) : (
                   "Temukan ruang Anda."
                 )}
               </h1>
               <p className="page-description">
-                {page === "home"
-                  ? "Ruang untuk belajar, lebih mudah diatur bersama."
-                  : "Cari ruangan yang tersedia, lalu pinjam untuk kelas Anda."}
+                {!viewer
+                  ? "Lihat ketersediaan ruangan kampus tanpa perlu login."
+                  : page === "home"
+                    ? "Ruang untuk belajar, lebih mudah diatur bersama."
+                    : "Cari ruangan yang tersedia, lalu pinjam untuk kelas Anda."}
               </p>
             </div>
             <button
@@ -417,6 +433,18 @@ export function Workspace({
           <div className="sr-only" role="status">
             {fetching ? "Memperbarui status ruangan" : ""}
           </div>
+          {!viewer && (
+            <div className="notice neutral">
+              <Info size={19} />
+              <span>
+                Anda dapat melihat status ruangan. Konfirmasi dan peminjaman
+                hanya untuk komting.
+              </span>
+              <Link className="text-link" href="/login">
+                Login komting
+              </Link>
+            </div>
+          )}
           {data?.demoTime && (
             <div className="notice warning" role="status">
               <Clock3 size={19} />
@@ -481,12 +509,12 @@ export function Workspace({
               </span>
             </div>
           )}
-          {session?.shift && !data?.canAct && (
+          {viewer && session?.shift && !data?.canAct && (
             <div className="notice neutral">
               <Info size={19} />
               <span>
                 Sesi kelas Anda adalah{" "}
-                {viewer.shift === "MORNING" ? "pagi" : "siang"}. Anda dapat
+                {viewer?.shift === "MORNING" ? "pagi" : "siang"}. Anda dapat
                 melihat ruangan; tindakan tersedia saat sesi kelas Anda.
               </span>
             </div>
@@ -514,7 +542,7 @@ export function Workspace({
                 Coba kembali
               </button>
             </div>
-          ) : page === "home" ? (
+          ) : page === "home" && viewer ? (
             <>
               <div className="dashboard-columns">
                 <section
@@ -786,14 +814,16 @@ export function Workspace({
                   Pasang aplikasi
                 </button>
               )}
-              <button
-                className="text-button mobile-logout"
-                onClick={signout}
-                disabled={busy}
-              >
-                <LogOut size={15} />
-                Keluar
-              </button>
+              {viewer && (
+                <button
+                  className="text-button mobile-logout"
+                  onClick={signout}
+                  disabled={busy}
+                >
+                  <LogOut size={15} />
+                  Keluar
+                </button>
+              )}
               <span>ROOMWISE</span>
             </div>
             {pwaHint && (
@@ -871,10 +901,12 @@ export function Workspace({
                   </div>
                   <p className="room-reason">{modal.reason}</p>
                   <dl className="borrow-facts">
-                    <div>
-                      <dt>Kelas peminjam</dt>
-                      <dd>{viewer.className}</dd>
-                    </div>
+                    {viewer && (
+                      <div>
+                        <dt>Kelas peminjam</dt>
+                        <dd>{className}</dd>
+                      </div>
+                    )}
                     <div>
                       <dt>Batas penggunaan</dt>
                       <dd>
@@ -945,7 +977,7 @@ export function Workspace({
                     {busy ? <LoaderCircle size={17} className="spin" /> : null}
                     Ya, selesai
                   </button>
-                ) : (
+                ) : viewer ? (
                   <button
                     className="button primary"
                     disabled={
@@ -958,7 +990,7 @@ export function Workspace({
                     {busy ? <LoaderCircle size={17} className="spin" /> : null}
                     Pinjam ruangan
                   </button>
-                )}
+                ) : null}
               </div>
             </div>
           </>
@@ -982,10 +1014,11 @@ function RoomCard({
       onClick={onOpen}
       aria-label={"Lihat ruangan " + room.code}
     >
-      <RoomDrawing floor={room.floor} />
+      <div className={"room-number floor-" + room.floor}>
+        <h3>C {room.code}</h3>
+      </div>
       <div className="room-card-content">
         <div className="room-card-heading">
-          <h3>{room.code}</h3>
           {inSession ? (
             <Badge status={room.status} />
           ) : (

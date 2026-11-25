@@ -36,7 +36,7 @@ export interface Room {
 }
 export interface Snapshot {
   demoTime?: string | null;
-  viewer: Viewer;
+  viewer: Viewer | null;
   session: SessionInfo;
   rooms: Room[];
   allocation: {

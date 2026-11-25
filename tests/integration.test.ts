@@ -105,6 +105,21 @@ test("campus seed preserves history and is idempotent for the 19 supplied rooms"
   assert.ok(!state.rooms.some((room) => room.code === "A101"));
 });
 const state = (viewer = a, time = at("07:05")) => snapshot(pool, viewer, time);
+test("public snapshot is read-only and excludes user and private class identifiers", async () => {
+  const data = await snapshot(pool, null, at("07:05"));
+  assert.equal(data.viewer, null);
+  assert.equal(data.canAct, false);
+  assert.equal(data.allocation, null);
+  assert.equal(data.activeRoom, null);
+  assert.equal(data.pushKey, null);
+  assert.ok(
+    data.rooms.every(
+      (room) => room.classId === null && room.allocationId === null,
+    ),
+  );
+  assert.equal(data.rooms.find((room) => room.id === "r1")?.status, "PENDING");
+  assert.ok(!JSON.stringify(data).includes(a.email));
+});
 test("AC02-06: pending, YES, NO and exact timeout", async () => {
   assert.equal(
     (await state()).rooms.find((r) => r.id === "r1")?.status,

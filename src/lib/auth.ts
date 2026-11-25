@@ -17,6 +17,14 @@ export async function getViewer(): Promise<Viewer> {
     throw new AppError(401, "Sesi Anda berakhir. Silakan masuk kembali.");
   return rows[0];
 }
+export async function getOptionalViewer(): Promise<Viewer | null> {
+  try {
+    return await getViewer();
+  } catch (error) {
+    if (error instanceof AppError && error.status === 401) return null;
+    throw error;
+  }
+}
 export async function login(email: string, password: string) {
   const normalized = email.trim().toLowerCase();
   const { rows: attempts } = await pool.query(

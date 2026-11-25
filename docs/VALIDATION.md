@@ -2,7 +2,17 @@
 
 Tanggal pemeriksaan: 25 November 2026. Implementasi berdasarkan ROOMWISE-MVP-v1.1.md dan adaptasi fondasi design_system.md.
 
-## Hasil aktual
+## Pembaruan akses mahasiswa dan akun komting
+
+Perbaikan render null dan cache development: identitas tampilan diturunkan melalui optional chaining dan fallback string; hak aksi memerlukan viewer. Tiga tes regresi browser lulus: mahasiswa tanpa login, komting menjadi anonim ketika dialog terbuka tanpa runtime error, serta bundel development yang sengaja dibuat usang dalam cache tidak mengalahkan respons server. Service worker v2 membersihkan cache v1 dan hanya menyimpan aset Next yang bertanda immutable untuk fallback offline. Lint dan build produksi diperiksa kembali.
+
+- 18 tes backend/integrasi lulus, termasuk snapshot publik tanpa identitas pengguna/ID kelas internal dan pembatasan akses tulis.
+- 5 tes browser lulus: mahasiswa melihat/filter/detail tanpa login, ketiga aksi tulis anonim ditolak HTTP 401, login/logout, responsif dan alur komting.
+- Lint, TypeScript dan build produksi lulus.
+- TRJT23A dan TRJT23C berhasil dibuat di Neon sebagai COMTING, sesi MORNING. Password hash diverifikasi saat provisioning; login HTTP kedua akun juga berhasil diuji ke database Neon. Password tidak dicatat dalam dokumen atau source.
+- Alokasi ruangan kedua kelas belum ditentukan. Data ruangan tetap 19. Perubahan UI perlu di-push ke GitHub/redeploy untuk muncul pada website Vercel.
+
+## Hasil awal (sebelum pembaruan akses publik)
 
 Runtime produksi lokal juga lulus pemeriksaan login nyata, cookie __Host-roomwise Secure/HttpOnly, snapshot 12 ruang dari PostgreSQL, dan logout. Screenshot produksi tersedia di .scratch/screenshots/production-mobile.png.
 

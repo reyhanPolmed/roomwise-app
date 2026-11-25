@@ -6,7 +6,7 @@ import type { Viewer, Room, Snapshot, Decision } from "./types";
 
 export async function snapshot(
   db: DB,
-  viewer: Viewer,
+  viewer: Viewer | null,
   now: Date,
 ): Promise<Snapshot> {
   const session = sessionAt(now);
@@ -64,11 +64,15 @@ export async function snapshot(
       allocationId: r.allocation_id,
     };
   });
-  const own = rows.find((r) => r.allocation_class === viewer.classId);
+  const own = viewer
+    ? rows.find((r) => r.allocation_class === viewer.classId)
+    : null;
   return {
     viewer,
     session,
-    rooms,
+    rooms: viewer
+      ? rooms
+      : rooms.map((room) => ({ ...room, classId: null, allocationId: null })),
     allocation: own
       ? {
           id: own.allocation_id,
@@ -77,20 +81,21 @@ export async function snapshot(
           decision: own.decision,
         }
       : null,
-    activeRoom:
-      rooms.find(
-        (r) => r.classId === viewer.classId && r.status === "OCCUPIED",
-      ) ?? null,
-    canAct: !!session.shift && viewer.shift === session.shift,
+    activeRoom: viewer
+      ? (rooms.find(
+          (r) => r.classId === viewer.classId && r.status === "OCCUPIED",
+        ) ?? null)
+      : null,
+    canAct: !!viewer && !!session.shift && viewer.shift === session.shift,
     fetchedAt: now.toISOString(),
-    pushKey: process.env.VAPID_PUBLIC_KEY ?? null,
+    pushKey: viewer ? (process.env.VAPID_PUBLIC_KEY ?? null) : null,
     demoTime:
       process.env.NODE_ENV === "development"
         ? process.env.ROOMWISE_DEV_NOW || null
         : null,
   };
 }
-export async function getSnapshot(viewer: Viewer) {
+export async function getSnapshot(viewer: Viewer | null) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");

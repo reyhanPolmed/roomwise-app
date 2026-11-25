@@ -17,7 +17,8 @@
     "push:scheduler": "node scripts/scheduler.mjs",
     "format": "prettier --write src scripts tests public/*.js public/*.html *.json *.ts *.mjs *.yaml README.md docs",
     "db:setup": "tsx scripts/setup-database.ts",
-    "vercel:env": "node scripts/export-vercel-env.mjs"
+    "vercel:env": "node scripts/export-vercel-env.mjs",
+    "accounts:provision": "tsx scripts/provision-comtings.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",

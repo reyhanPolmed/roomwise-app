@@ -1,4 +1,4 @@
-const CACHE = "roomwise-shell-v1";
+const CACHE = "roomwise-shell-v2";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -44,11 +44,28 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname === "/icon.svg"
-  ) {
+  // Next development filenames can stay the same while their code changes.
+  // Fetch current code first; cache only production assets marked immutable.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        try {
+          const response = await fetch(request);
+          if (
+            response.ok &&
+            response.headers.get("cache-control")?.includes("immutable")
+          )
+            await cache.put(request, response.clone());
+          return response;
+        } catch {
+          return (await cache.match(request)) ?? Response.error();
+        }
+      })(),
+    );
+    return;
+  }
+  if (url.pathname.startsWith("/icons/") || url.pathname === "/icon.svg") {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const hit = await cache.match(request);

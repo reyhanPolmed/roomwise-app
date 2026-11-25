@@ -662,6 +662,23 @@ dialog:focus-visible {
   border-color: #b6a3d2;
   box-shadow: 0 3px 12px rgb(0 0 0 / 0.035);
 }
+.room-number {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 148px;
+  padding: 20px;
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+  border-bottom: 1px solid var(--border);
+}
+.room-card .room-number h3 {
+  font-size: clamp(2.75rem, 6vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
 .room-card-content {
   padding: 19px;
   display: flex;
