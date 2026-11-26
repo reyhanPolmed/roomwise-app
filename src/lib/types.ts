@@ -14,6 +14,7 @@ export interface SessionInfo {
   serverNow: string;
 }
 export interface Viewer {
+  allowedShifts?: Shift[];
   id: string;
   name: string;
   email: string;

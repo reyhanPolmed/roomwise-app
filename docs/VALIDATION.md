@@ -4,6 +4,8 @@ Tanggal pemeriksaan: 25 November 2026. Implementasi berdasarkan ROOMWISE-MVP-v1.
 
 ## Pembaruan akses mahasiswa dan akun komting
 
+Pembaruan akses dua sesi: migrasi 003 dan both_shifts=true untuk TRJT23A/TRJT23C berhasil diterapkan langsung ke Neon tanpa mengganti password. Sebanyak 21 tes backend/integrasi lulus, termasuk pinjam pada pagi dan siang, pemisahan penggunaan antar sesi, konfirmasi alokasi siang, satu ruang aktif per sesi, penolakan saat istirahat/akhir sesi, serta penolakan manipulasi akses dua sesi pada kelas lain. Build/lint diperiksa kembali. Perubahan kode tetap perlu di-push/redeploy agar Vercel membaca izin baru.
+
 Perbaikan render null dan cache development: identitas tampilan diturunkan melalui optional chaining dan fallback string; hak aksi memerlukan viewer. Tiga tes regresi browser lulus: mahasiswa tanpa login, komting menjadi anonim ketika dialog terbuka tanpa runtime error, serta bundel development yang sengaja dibuat usang dalam cache tidak mengalahkan respons server. Service worker v2 membersihkan cache v1 dan hanya menyimpan aset Next yang bertanda immutable untuk fallback offline. Lint dan build produksi diperiksa kembali.
 
 - 18 tes backend/integrasi lulus, termasuk snapshot publik tanpa identitas pengguna/ID kelas internal dan pembatasan akses tulis.

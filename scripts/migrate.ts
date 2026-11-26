@@ -9,6 +9,7 @@ export async function migrate(client: pg.PoolClient) {
     for (const [version, path] of [
       ["001", null],
       ["002", "db/002-active-rooms.sql"],
+      ["003", "db/003-class-session-access.sql"],
     ] as const) {
       const exists = await client.query(
         "SELECT 1 FROM schema_migrations WHERE version=$1",
@@ -34,7 +35,7 @@ if (process.argv[1]?.replaceAll("\\", "/").endsWith("/migrate.ts")) {
     const client = await pool.connect();
     try {
       await migrate(client);
-      console.log("Migrations 001–002 applied.");
+      console.log("Migrations 001–003 applied.");
     } finally {
       client.release();
     }

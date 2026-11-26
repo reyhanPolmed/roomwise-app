@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { pool, type DB } from "./db";
 import { AppError } from "./errors";
 import { operationalNow, sessionAt } from "./time";
+import { canUseSession } from "./session-access";
 import type { Viewer, Room, Snapshot, Decision } from "./types";
 
 export async function snapshot(
@@ -86,7 +87,7 @@ export async function snapshot(
           (r) => r.classId === viewer.classId && r.status === "OCCUPIED",
         ) ?? null)
       : null,
-    canAct: !!viewer && !!session.shift && viewer.shift === session.shift,
+    canAct: canUseSession(viewer, session.shift),
     fetchedAt: now.toISOString(),
     pushKey: viewer ? (process.env.VAPID_PUBLIC_KEY ?? null) : null,
     demoTime:
@@ -131,12 +132,22 @@ export async function mutate(
     const { rows: clock } = await db.query("SELECT clock_timestamp() AS now");
     const now = testNow ?? operationalNow(clock[0].now);
     const { rows: users } = await db.query(
-      `SELECT u.id,u.class_id,c.shift FROM users u JOIN classes c ON c.id=u.class_id WHERE u.id=$1 AND u.role='COMTING' AND u.active FOR SHARE OF u,c`,
+      `SELECT u.id,u.class_id,c.shift,c.both_shifts FROM users u JOIN classes c ON c.id=u.class_id WHERE u.id=$1 AND u.role='COMTING' AND u.active FOR SHARE OF u,c`,
       [viewer.id],
     );
     if (!users[0] || users[0].class_id !== viewer.classId)
       throw new AppError(403, "Anda tidak berwenang melakukan tindakan ini.");
-    const state = await snapshot(db, { ...viewer, shift: users[0].shift }, now);
+    const state = await snapshot(
+      db,
+      {
+        ...viewer,
+        shift: users[0].shift,
+        allowedShifts: users[0].both_shifts
+          ? ["MORNING", "AFTERNOON"]
+          : [users[0].shift],
+      },
+      now,
+    );
     if (!state.canAct)
       throw new AppError(
         409,

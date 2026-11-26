@@ -22,7 +22,7 @@ Build produksi: `npm run build`, lalu `npm start`. Produksi memerlukan HTTPS dan
 
 - Mahasiswa dapat membuka `/` atau `/rooms` tanpa akun untuk melihat dan memfilter status ruangan. Tidak ada registrasi/login mahasiswa.
 - Hanya komting yang login dapat mengonfirmasi, meminjam, melepas ruangan, atau berlangganan pengingat. Pembatasan juga diperiksa di server.
-- Akun komting TRJT23A dan TRJT23C memakai sesi pagi 07.00–12.00 WIB. Alokasi ruangan asal belum ditetapkan; peminjaman ruangan tersedia tetap dapat dilakukan pada sesi tersebut.
+- Akun komting TRJT23A dan TRJT23C dapat menggunakan sesi pagi 07.00–12.00 dan siang 13.00–18.00 WIB. Alokasi ruangan asal belum ditetapkan. Hak penggunaan dihitung terpisah untuk setiap sesi; pinjaman pagi tidak berlanjut otomatis ke siang.
 
 Provisioning akun tambahan melalui `npm run accounts:provision` menerima array JSON dari stdin dengan email, password, className, program dan shift. Password di-hash; jangan menyimpan input kredensial dalam source code atau Git.
 

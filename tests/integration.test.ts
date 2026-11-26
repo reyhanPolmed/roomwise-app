@@ -37,6 +37,7 @@ const at = (t: string, date = "2026-11-23") =>
 before(async () => {
   await pool.query(await readFile("db/001-init.sql", "utf8"));
   await pool.query(await readFile("db/002-active-rooms.sql", "utf8"));
+  await pool.query(await readFile("db/003-class-session-access.sql", "utf8"));
 });
 beforeEach(async () => {
   await pool.query(
@@ -262,6 +263,65 @@ test("AC11: release is idempotent and never restores origin", async () => {
     mutate(a, { type: "confirm", decision: "YES" }, at("07:08")),
   );
 });
+test("dual-session class can borrow in both sessions without carrying morning use into afternoon", async () => {
+  await pool.query("UPDATE classes SET both_shifts=true WHERE id='a'");
+  const both: Viewer = { ...a, allowedShifts: ["MORNING", "AFTERNOON"] };
+  await mutate(a, { type: "borrow", roomId: "r3" }, at("07:15"));
+  assert.equal((await snapshot(pool, both, at("07:16"))).activeRoom?.id, "r3");
+  const afternoon = await snapshot(pool, both, at("13:15"));
+  assert.equal(afternoon.canAct, true);
+  assert.equal(afternoon.activeRoom, null);
+  await Promise.all([
+    mutate(a, { type: "borrow", roomId: "r3" }, at("13:15")),
+    mutate(a, { type: "borrow", roomId: "r4" }, at("13:15")),
+  ]);
+  const active = await snapshot(pool, both, at("13:16"));
+  assert.equal(
+    active.rooms.filter(
+      (room) => room.classId === "a" && room.status === "OCCUPIED",
+    ).length,
+    1,
+  );
+  await mutate(a, { type: "release" }, at("13:17"));
+  assert.equal((await snapshot(pool, both, at("13:18"))).activeRoom, null);
+  await assert.rejects(
+    mutate(a, { type: "borrow", roomId: "r4" }, at("12:30")),
+  );
+  await assert.rejects(
+    mutate(a, { type: "borrow", roomId: "r4" }, at("18:00")),
+  );
+  await assert.rejects(
+    mutate(
+      { ...b, allowedShifts: ["MORNING", "AFTERNOON"] },
+      { type: "borrow", roomId: "r4" },
+      at("13:18"),
+    ),
+  );
+});
+
+test("dual-session class confirms only the current session allocation", async () => {
+  await pool.query("UPDATE classes SET both_shifts=true WHERE id='a'");
+  await pool.query(
+    "INSERT INTO room_allocations(id,room_id,class_id,shift) VALUES('a-afternoon','r4','a','AFTERNOON')",
+  );
+  await mutate(a, { type: "confirm", decision: "YES" }, at("13:05"));
+  const data = await snapshot(
+    pool,
+    { ...a, allowedShifts: ["MORNING", "AFTERNOON"] },
+    at("13:06"),
+  );
+  assert.equal(data.allocation?.id, "a-afternoon");
+  assert.equal(data.activeRoom?.id, "r4");
+  assert.equal(
+    (
+      await pool.query(
+        "SELECT count(*) FROM daily_confirmations WHERE allocation_id='aa'",
+      )
+    ).rows[0].count,
+    "0",
+  );
+});
+
 test("AC12: end, break, wrong shift, next date and inactive days", async () => {
   await mutate(a, { type: "borrow", roomId: "r3" }, at("07:11"));
   assert.equal((await state(a, at("12:00"))).activeRoom, null);

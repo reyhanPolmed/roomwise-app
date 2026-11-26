@@ -10,7 +10,7 @@ export async function getViewer(): Promise<Viewer> {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token) throw new AppError(401, "Silakan masuk kembali.");
   const { rows } = await pool.query(
-    `SELECT u.id,u.name,u.email,u.class_id AS "classId",c.name AS "className",c.program,c.shift FROM sessions s JOIN users u ON u.id=s.user_id JOIN classes c ON c.id=u.class_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.active AND u.role='COMTING'`,
+    `SELECT u.id,u.name,u.email,u.class_id AS "classId",c.name AS "className",c.program,c.shift,CASE WHEN c.both_shifts THEN ARRAY['MORNING','AFTERNOON']::text[] ELSE ARRAY[c.shift] END AS "allowedShifts" FROM sessions s JOIN users u ON u.id=s.user_id JOIN classes c ON c.id=u.class_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.active AND u.role='COMTING'`,
     [tokenHash(token)],
   );
   if (!rows[0])
